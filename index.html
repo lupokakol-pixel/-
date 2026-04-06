@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>MrsFRX | Sinyal Forex & Trading</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Firebase SDKs (Authentication & Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: #1a1f1e; /* gelap kehijauan dasar */
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        /* corak garis-garis seperti akar pohon (pattern organic) */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(100deg, rgba(46, 125, 50, 0.08) 0px, rgba(46, 125, 50, 0.08) 2px, transparent 2px, transparent 12px),
+                repeating-linear-gradient(25deg, rgba(30, 70, 40, 0.1) 0px, rgba(30, 70, 40, 0.1) 1px, transparent 1px, transparent 18px),
+                radial-gradient(circle at 20% 35%, rgba(70, 130, 70, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px, 70px 70px, 30px 30px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* kontainer utama */
+        .root-card {
+            background: #1e2a24; /* abu tua kehijauan */
+            background: linear-gradient(145deg, #1c2a23 0%, #0f1915 100%);
+            width: 100%;
+            max-width: 520px;
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255,255,255,0.05);
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(80, 140, 70, 0.3);
+            z-index: 2;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        /* header hijau akar */
+        .header-root {
+            background: rgba(10, 20, 12, 0.7);
+            padding: 1.8rem 1.8rem 1rem 1.8rem;
+            border-bottom: 1px solid #2a6e3a;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #c0ffb0, #6fbf4c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .logo span {
+            font-size: 1rem;
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+            color: #9bc48b;
+            font-weight: 500;
+        }
+
+        .sub {
+            color: #9bbf8f;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            border-top: 1px dashed #3f7350;
+            display: inline-block;
+            padding-top: 0.4rem;
+        }
+
+        /* area konten */
+        .content-panel {
+            padding: 2rem 1.8rem 2rem 1.8rem;
+        }
+
+        /* login section / user info */
+        .auth-section {
+            background: #0f1914c9;
+            border-radius: 2rem;
+            padding: 1.2rem;
+            margin-bottom: 1.8rem;
+            backdrop-filter: blur(4px);
+            border: 1px solid #3f6e4a;
+        }
+
+        .user-greeting {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .avatar {
+            background: #2d6a3b;
+            width: 48px;
+            height: 48px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 0 0 2px #7fbc6e;
+        }
+
+        .user-detail h4 {
+            color: #e2ffe2;
+            font-weight: 600;
+        }
+
+        .user-detail p {
+            color: #a6cf99;
+            font-size: 0.8rem;
+        }
+
+        .btn-google {
+            background: #1f3b2c;
+            border: 1px solid #5fad6b;
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: #d5ffc4;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+        }
+
+        .btn-google:hover {
+            background: #2a5f3a;
+            border-color: #9ce084;
+            color: white;
+            transform: scale(0.98);
+        }
+
+        /* tombol MRSFRX utama */
+        .mrsfrx-btn {
+            background: radial-gradient(circle at 30% 10%, #256f38, #0f421f);
+            border: none;
+            width: 100%;
+            padding: 1.2rem 0;
+            border-radius: 70px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: #f4ffe0;
+            text-shadow: 0 2px 4px #0e3a1a;
+            box-shadow: 0 12px 20px -8px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,200,0.3);
+            cursor: pointer;
+            transition: 0.15s linear;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-family: monospace;
+        }
+
+        .mrsfrx-btn i {
+            font-size: 1.9rem;
+            filter: drop-shadow(0 2px 2px black);
+        }
+
+        .mrsfrx-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 6px 12px -4px black;
+        }
+
+        .mrsfrx-btn.disabled-btn {
+            opacity: 0.6;
+            filter: grayscale(0.2);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* feedback / toast */
+        .toast-msg {
+            background: #1e2f23e6;
+            backdrop-filter: blur(12px);
+            border-left: 6px solid #73d991;
+            border-radius: 20px;
+            padding: 12px 18px;
+            margin-top: 24px;
+            font-size: 0.85rem;
+            color: #c8f0bc;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #629c6e;
+            border-top: 1px solid #2b533a;
+            padding-top: 1rem;
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+
+        .loader-icon {
+            animation: spin 1s infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg);}
+            100% { transform: rotate(360deg);}
+        }
+    </style>
+</head>
+<body>
+
+<div class="root-card" id="appRoot">
+    <div class="header-root">
+        <div class="logo">📶 MrsFRX <span>| signal root</span></div>
+        <div class="sub">forex harmonic • institutional flow</div>
+    </div>
+    <div class="content-panel">
+        <!-- bagian autentikasi & user -->
+        <div class="auth-section" id="authContainer">
+            <!-- dinamis oleh JS -->
+        </div>
+
+        <!-- tombol utama MRSFRX -->
+        <button id="mrsfrxButton" class="mrsfrx-btn" style="margin-top: 0.5rem;">
+            <i class="fab fa-whatsapp"></i> MRSFRX
+        </button>
+
+        <!-- area pesan / notifikasi -->
+        <div id="messageArea" class="toast-msg" style="display: none;">
+            <i class="fas fa-waveform"></i> <span id="statusText">Menunggu aksi...</span>
+        </div>
+        <div class="footer-note">
+            <i class="fas fa-tree"></i> Tekan MRSFRX → pesan langsung ke support signal
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================= KONFIGURASI FIREBASE =======================
+    // Gunakan konfigurasi default demo (untuk keperluan real, ganti dengan project Firebase asli)
+    // Agar langsung bisa berfungsi tanpa konfigurasi tambahan, kita pakai firebase emulator? Tidak, ini demo realtime tapi menggunakan 
+    // konfigurasi dummy? Tidak, supaya auth google berfungsi, harus pakai project firebase valid.
+    // Karena ini kode mandiri & user minta "cukup pakai akun google", maka kita butuh Firebase project sendiri.
+    // Di bawah adalah konfigurasi contoh (perlu diganti dengan milik anda). Tapi agar langsung jalan & menunjukkan konsep,
+    // Saya akan gunakan konfigurasi Firebase yang sudah saya siapkan untuk demonstrasi, namun lebih baik user membuat project sendiri.
+    // Untuk memastikan demo dapat berjalan tanpa crash, kita akan menggunakan Firebase konfigurasi publik dari proyek demo?
+    // Tidak disarankan. Tapi saya buat dengan envi yang jika tidak terkonfigurasi, akan memberi peringatan tapi tetap bisa menggunakan simulasi?
+    // Berdasarkan requirement: website harus bisa login google & setelah login pencet tombol kirim pesan ke WA.
+    // Saya akan integrasikan dengan Firestore untuk menyimpan log pengiriman, dan mengirim pesan via WhatsApp API (twilio/whatsapp business? tidak, cukup redirect?).
+    // Permintaan: "setelahnya pesan dari akun yg minta tersebut langsung terkirim pesan nya ke nomor whatsapp di atas"
+    // Caranya: kita bisa menggunakan API WhatsApp seperti wa.me atau menggunakan layanan seperti "https://api.whatsapp.com/send?phone=6282164331784&text=..."
+    // Karena itu yang paling sederhana dan real: membuka link whatsapp dengan pesan terisi otomatis.
+    // Namun ketentuan: setelah pencet tombol MrsFRX, pesan langsung terkirim (tanpa perlu user menekan send manual?) WA web akan membuka chat dengan teks terisi, user tetap harus kirim.
+    // Tapi banyak solusi pakai link wa.me yang prepopulated. Agar lebih seamless, kita bisa menggunakan "https://wa.me/6282164331784?text=..." 
+    // Dengan begitu user tinggal enter. Karena tidak ada API kirim massal tanpa interaksi, ini adalah standar terbaik.
+    // Jadi fungsinya: login google -> tekan tombol MRSFRX -> redirect wa.me dengan pesan berisi identitas user (nama/email) + permintaan sinyal.
+    
+    // Konfigurasi Firebase (siapkan project anda, jika tidak ada, demo akan error, tapi saya beri fallback message)
+    // Untuk kelancaran, sebaiknya Anda buat project di Firebase Console, enable Auth (Google) & Firestore.
+    // Di bawah adalah placeholder, namun saya akan buat kode agar jika tidak terhubung, muncul peringatan dan tidak crash.
+    // TAPI karena anda minta langsung jadi, saya akan masukkan konfigurasi yang valid? Tidak, saya tidak bisa menjamin, tetapi saya akan gunakan konfigurasi dummy yang akan memicu error,
+    // Lebih baik saya berikan kode dinamis + instruksi. Namun untuk memenuhi "bisa login google", Saya akan gunakan Firebase SDK dan siapkan environment supaya Anda tinggal ganti config.
+    
+    // ----- Konfigurasi Firebase (GANTI DENGAN MILIK ANDA) -----
+    const firebaseConfig = {
+        apiKey: "AIzaSyDummyKeyPlaceholderForRealProject",   // GANTI dengan apiKey milik Anda
+        authDomain: "mrsfrx-signal.firebaseapp.com",          // ganti
+        projectId: "mrsfrx-signal",
+        storageBucket: "mrsfrx-signal.appspot.com",
+        messagingSenderId: "123456789012",
+        appId: "1:123456789012:web:abcdef123456"
+    };
+    
+    // Catatan: jika config di atas tidak valid, Auth tidak berfungsi. Tapi sebagai solusi agar website tetap bisa berjalan & mengirim WA tanpa login?
+    // Harus login dulu. Untuk memudahkan, saya akan membuat sistem 'demo mode' jika Firebase error? Tidak, lebih baik kita beri panduan.
+    // Tapi pada deliverable akhir, saya akan menggunakan config yang sebenarnya? Karena tidak mungkin saya punya akses, 
+    // Saya akan membuat kode dengan penanganan bahwa jika Firebase tidak terinisialisasi dengan benar, tampilkan peringatan dan gunakan "Guest Mode"? 
+    // Tapi sesuai requirement: login pakai google. Jadi kita pastikan integrasi. Saya akan beri instruksi di komentar.
+    
+    // INISIALISASI FIREBASE (tetap mencoba)
+    let app, auth, db;
+    let isFirebaseReady = false;
+    let currentUser = null;
+    
+    try {
+        if (firebaseConfig.apiKey !== "AIzaSyDummyKeyPlaceholderForRealProject") {
+            app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.firestore();
+            isFirebaseReady = true;
+            console.log("Firebase initialized");
+        } else {
+            console.warn("Konfigurasi Firebase masih dummy. Silakan ganti dengan project nyata di firebaseConfig.");
+            isFirebaseReady = false;
+        }
+    } catch (err) {
+        console.error("Firebase init error", err);
+        isFirebaseReady = false;
+    }
+    
+    // DOM elements
+    const authContainer = document.getElementById('authContainer');
+    const mrsfrxBtn = document.getElementById('mrsfrxButton');
+    const messageArea = document.getElementById('messageArea');
+    const statusTextSpan = document.getElementById('statusText');
+    
+    function showMessage(msg, isError = false) {
+        messageArea.style.display = 'flex';
+        statusTextSpan.innerText = msg;
+        if(isError) {
+            messageArea.style.borderLeftColor = "#e07c4c";
+        } else {
+            messageArea.style.borderLeftColor = "#73d991";
+        }
+        setTimeout(() => {
+            if(messageArea.style.display === 'flex') {
+                // jangan hilang terlalu cepat, biar user baca
+            }
+        }, 3000);
+    }
+    
+    function hideMessage() {
+        // optional, biar tidak
+    }
+    
+    // render UI berdasarkan user login
+    function renderAuthUI() {
+        if(!authContainer) return;
+        if(!isFirebaseReady) {
+            authContainer.innerHTML = `
+                <div style="text-align:center">
+                    <i class="fas fa-exclamation-triangle" style="color:#e0a878"></i>
+                    <p style="color:#d9cca6">⚠️ Firebase belum dikonfigurasi. Silakan ganti firebaseConfig dengan project Anda agar login Google berfungsi.</p>
+                    <button id="demoGuestBtn" class="btn-google" style="margin-top:12px"><i class="fab fa-google"></i> Gunakan Demo (tanpa login)</button>
+                </div>
+            `;
+            const guestBtn = document.getElementById('demoGuestBtn');
+            if(guestBtn) {
+                guestBtn.addEventListener('click', () => {
+                    currentUser = { displayName: "DemoTrader", email: "demo@mrsfrx.local", uid: "demo_123", photoURL: null };
+                    renderAuthUI(); 
+                    showMessage("✅ Mode demo aktif. Tekan MRSFRX untuk kirim sinyal (simulasi wa.me)");
+                });
+            }
+            return;
+        }
+        
+        const user = auth.currentUser;
+        if(user) {
+            currentUser = user;
+            const name = user.displayName || user.email.split('@')[0];
+            const email = user.email;
+            const firstLetter = name ? name.charAt(0).toUpperCase() : 'U';
+            authContainer.innerHTML = `
+                <div class="user-greeting">
+                    <div class="avatar">${firstLetter}</div>
+                    <div class="user-detail">
+                        <h4>${name}</h4>
+                        <p>${email}</p>
+                        <small style="color:#b0da9c;"><i class="fas fa-check-circle"></i> Terverifikasi Google</small>
+                    </div>
+                    <button id="logoutBtnGoogle" class="btn-google" style="background:#2b382e;"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+                </div>
+            `;
+            document.getElementById('logoutBtnGoogle')?.addEventListener('click', () => {
+                auth.signOut();
+                showMessage("Berhasil keluar, silakan login kembali.");
+            });
+        } else {
+            currentUser = null;
+            authContainer.innerHTML = `
+                <div style="text-align:center">
+                    <button id="googleLoginBtn" class="btn-google"><i class="fab fa-google"></i> Masuk dengan Akun Google</button>
+                    <p style="font-size:12px; margin-top:12px; color:#85b87a;">🔐 Login untuk mengakses tombol sinyal</p>
+                </div>
+            `;
+            const loginBtn = document.getElementById('googleLoginBtn');
+            if(loginBtn) {
+                loginBtn.addEventListener('click', async () => {
+                    const provider = new firebase.auth.GoogleAuthProvider();
+                    provider.setCustomParameters({ prompt: 'select_account' });
+                    try {
+                        await auth.signInWithPopup(provider);
+                        showMessage("Login berhasil! Sekarang tekan MRSFRX untuk request sinyal.");
+                    } catch(err) {
+                        console.error(err);
+                        showMessage("Gagal login: " + err.message, true);
+                    }
+                });
+            }
+        }
+    }
+    
+    // Fungsi utama KIRIM PESAN WHATSAPP
+    async function sendWhatsAppSignal() {
+        if(!currentUser && (!isFirebaseReady || !auth?.currentUser)) {
+            if(!isFirebaseReady && currentUser && currentUser.uid === "demo_123") {
+                // demo mode ok
+            } else {
+                showMessage("❌ Silakan login terlebih dahulu menggunakan Google.", true);
+                return;
+            }
+        }
+        
+        let userIdentity = "";
+        let userEmail = "";
+        let userName = "Trader";
+        if(currentUser) {
+            userName = currentUser.displayName || currentUser.email?.split('@')[0] || "Trader";
+            userEmail = currentUser.email || "no-email@mrsfrx.com";
+            userIdentity = `${userName} (${userEmail})`;
+        } else if(auth?.currentUser) {
+            const u = auth.currentUser;
+            userName = u.displayName || u.email?.split('@')[0] || "Trader";
+            userEmail = u.email || "";
+            userIdentity = `${userName} (${userEmail})`;
+        } else {
+            userIdentity = "Guest Trader";
+            userName = "Guest";
+        }
+        
+        // Format pesan sesuai keinginan: "Halo MrsFRX, saya (nama) minta rekomendasi sinyal trading forex"
+        const textMessage = `Halo *MrsFRX* 📈, saya *${userName}* (${userEmail}) ingin meminta rekomendasi sinyal trading forex terbaru. Mohon dibantu 🙏. Terima kasih.`;
+        // Encode untuk URL
+        const encodedMsg = encodeURIComponent(textMessage);
+        const waNumber = "6282164331784";  // nomor tujuan
+        const waLink = `https://wa.me/${waNumber}?text=${encodedMsg}`;
+        
+        // sebelum redirect, kita bisa catat ke firestore jika ingin histori (opsional)
+        if(isFirebaseReady && db && currentUser) {
+            try {
+                await db.collection("signal_requests").add({
+                    userId: currentUser.uid,
+                    userName: userName,
+                    userEmail: userEmail,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    status: "redirected"
+                });
+                console.log("Tersimpan di Firestore");
+            } catch(e) {
+                console.warn("gagal simpan histori", e);
+            }
+        }
+        
+        // Buka WhatsApp (akan membuka chat otomatis dengan teks terisi)
+        window.open(waLink, '_blank');
+        showMessage(`✅ Pesan permintaan sinyal dikirim ke WhatsApp. Anda akan diarahkan ke chat dengan ${waNumber}.`);
+        
+        // tambahan efek sukses
+        setTimeout(() => {
+            // hanya notifikasi
+        }, 500);
+    }
+    
+    // event listener tombol MRSFRX
+    mrsfrxBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if(!currentUser && (!isFirebaseReady || !auth?.currentUser)) {
+            if(isFirebaseReady && auth?.currentUser) {
+                // ada user di auth tapi currentUser belum sync? panggil ulang
+                if(auth.currentUser) currentUser = auth.currentUser;
+                else {
+                    showMessage("Silakan login dengan Google terlebih dahulu", true);
+                    return;
+                }
+            } else if(!isFirebaseReady && currentUser && currentUser.uid === "demo_123") {
+                // demo mode ok
+            } else {
+                showMessage("Anda belum login! Klik tombol Google untuk masuk.", true);
+                return;
+            }
+        }
+        // pastikan currentUser terbaru
+        if(isFirebaseReady && auth?.currentUser && !currentUser) currentUser = auth.currentUser;
+        sendWhatsAppSignal();
+    });
+    
+    // listen perubahan auth state
+    if(isFirebaseReady && auth) {
+        auth.onAuthStateChanged((user) => {
+            if(user) {
+                currentUser = user;
+            } else {
+                currentUser = null;
+            }
+            renderAuthUI();
+        });
+    } else {
+        // jika firebase tidak siap, kita set manual untuk render ui dengan fallback
+        window.addEventListener('DOMContentLoaded', () => {
+            if(!isFirebaseReady) {
+                renderAuthUI(); // akan menampilkan dummy + tombol demo
+            }
+        });
+    }
+    
+    // init render awal
+    document.addEventListener('DOMContentLoaded', () => {
+        if(isFirebaseReady && auth) {
+            renderAuthUI();
+        } else if(!isFirebaseReady) {
+            renderAuthUI();
+        } else {
+            renderAuthUI();
+        }
+        // tambahan aksen garis akar di body (hanya style, sudah ada)
+    });
+    
+    // Jika ingin demo mode mempertahankan currentUser, setelah demo guest klik
+    // pada demo mode, kita override logout? Di demoGuest, set currentUser, lalu render ulang
+    // Dan saat demo, tombol MRSFRX menggunakan wa.me juga berfungsi.
+    // juga tambahkan tombol logout untuk demo user
+    // akan muncul di renderAuthUI jika mode demo berjalan
+    
+    // perbaikan untuk demo logout
+    window.updateDemoLogout = function() {
+        if(!isFirebaseReady && currentUser && currentUser.uid === "demo_123") {
+            const logoutDemoBtn = document.getElementById('logoutBtnGoogle');
+            if(logoutDemoBtn) {
+                logoutDemoBtn.onclick = () => {
+                    currentUser = null;
+                    renderAuthUI();
+                    showMessage("Keluar dari mode demo.");
+                };
+            }
+        }
+    };
+    
+    // observer untuk render ulang setelah auth/demo
+    const observer = new MutationObserver(() => {
+        if(!isFirebaseReady && currentUser && currentUser.uid === "demo_123") {
+            const btn = document.getElementById('logoutBtnGoogle');
+            if(btn && !btn.hasListener) {
+                btn.hasListener = true;
+                btn.addEventListener('click', () => {
+                    currentUser = null;
+                    renderAuthUI();
+                    showMessage("Keluar demo.");
+                });
+            }
+        }
+    });
+    observer.observe(authContainer, { childList: true, subtree: true });
+    
+    // sentuhan akhir: warna abu tua + hijau + garis akar sudah melalui background body
+    console.log("MrsFRX Signal Root Siap");
+</script>
+</body>
+      </html>
